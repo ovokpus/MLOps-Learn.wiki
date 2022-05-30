@@ -392,3 +392,51 @@ _[Source](https://stackoverflow.com/questions/14087667/create-a-remote-git-repo-
    git commit -m "Initial commit"
    git push -u origin master
    ```
+
+# Multipass
+
+Tool to run Ubuntu VM's easily with command-line interface.
+
+List available instances
+
+* `multipass list`
+
+Create and launch a new instance using the latest LTS release
+
+* `multipass launch --name my_instance`
+
+Access the instance shell
+
+* `multipass shell my_instance`
+
+Mount a shared folder in the instance
+
+* `multipass mount path/to/local/folder my_instance:path/to/instance/folder`
+
+Unmount all mounted folders of instance
+
+* `multipass umount my_instance`
+
+Stop an instance
+
+* `multipass stop my_instance`
+
+Start a previously created instance
+
+* `multipass start my_instance`
+
+Get info on a specific instance
+
+* `multipass info my_instance`
+
+Delete an instance (send it to the recycle bin)
+
+* `multipass delete my_instance`
+
+Recover a deleted instance
+
+* `multipas recover my_instance`
+
+Permanently delete all deleted instances
+
+* `multipass purge`
