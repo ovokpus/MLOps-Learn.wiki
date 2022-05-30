@@ -1,0 +1,394 @@
+# Docker
+
+## Terminology
+
+* Container: environment that uns an applications that is not dependent on the OS. Kind of like a lightweight VM. Containers are ***stateless***; if you need to update the components inside, create another container instead.
+* Image: template to create a container. Its components are defined by a `Dockerfile`.
+* Volume: storage area detached from the container for maintaining state.
+* Foreground/interactive vs background/detached: a detached container runs in the background whereas an interactive container will usually have a terminal of some sort for interacting with.
+
+## Commands
+
+List your local images
+
+* `docker images`
+
+Clean up images (many ways)
+* `docker images -q -f dangling=true`
+* `docker image rm`
+* `docker image prune`
+
+List your running containers
+* `docker ps`
+
+Run a Docker image inside a container
+
+* `docker run -it --rm image_name:tag`
+    * `-it` is a combination of `-i` (interactive mode) and `-t` (allocate a terminal).
+    * `--rm` means that the container will be removed when exited.
+    * You may find Docker images at the [Docker Hub](https://hub.docker.com/).
+    * This command will use the entrypoint defined by the image. It won't necesarily open a terminal inside the container.
+
+Run a Docker image inside a container and override the entrypoint
+* `docker run -it --rm --entrypoint=bash image_name:version`
+    * This will override the entrypoint of your image and open a bash terminal inside the container instead.
+
+Run a Docker image inside a container and map a port in the container to a port in the host machine
+* `docker run -it --rm -p 9696:9696 image_name:tag`
+
+Create a `Dockerfile` with instructions to create a basic custom Docker image.
+
+```Dockerfile
+# set base image
+FROM python:3.9
+
+# set the working directory in the container
+WORKDIR /app
+
+# copy dependencies to the working directory
+COPY requirements.txt .
+
+# Install dependencies
+RUN pip install -r requirements
+
+# Copy code to the working directory
+COPY . /app
+
+# command to run on container start
+CMD ["python", "./main.py"]
+```
+
+* Docker will process each line as a layer. Some layers are cached, so in order to speed up build time, first copy and run immutable objects and then take care of your code/modules, as shown in this example.
+* Base images are useful because they save a lot of work and build time. Choose a lean base image and avoid unnecessary packages.
+* Each container should only have one concern. Decouple applications into multiple containers.
+
+Create a slightly more complex `Dockerfile` with pipenv dependencies and specific entrypoints.
+
+```Dockerfile
+# set base image
+FROM python:3.9
+
+# (pipenv) install pipenv
+RUN pip install pipenv
+
+# set the working directory in the container
+WORKDIR /app
+
+# (pipenv) copy dependencies to the working directory
+COPY ["Pipfile", "Pipfile.lock", "./"]
+
+# (pipenv) Install dependencies
+# (pipenv) We don't need a virtualenv in Docker, so we can install dependencies to the system
+RUN pipenv install --system --deploy
+
+# Copy the model
+COPY ["predict.py", "model.bin", "./"]
+
+# Expose a port on the container
+# Remember to map the port to a port in the host when running the container!
+EXPOSE 9696
+
+# Specify entrypoint
+ENTRYPOINT ["gunicorn", "--bind=0.0.0.0:9696", "predict:app"]
+```
+
+* The `COPY` instruction has 2 forms, shown here. The second form (like for pipenv in this example) must be used if any paths may contain whitespaces. The last param is always the destination directoy, which may be `.` or `./` for copying to the directory specified by `WORKDIR`.
+
+Build an image based on a Dockerfile
+
+* `docker build -f Dockerfile -t my_image .`
+    * The default Dockerfile that the command will look for is `$PATH/Dockerfile`. If your `Dockerfile` is in the same directory that you will run the command and you have not named it something else, `-f Dockerfile` can be removed from the command.
+    * `my_image` will be the name of your image. You may optionally tag it like so: `my_image:my_tag`.
+
+Stop a running container
+
+* `docker stop container_id`
+
+# Docker compose
+
+Example `docker-compose.yaml` file.
+
+```yaml
+version: "3.9"
+services:
+  model-server:
+    image: zoomcamp-10-model:v1
+  gateway:
+    image: zoomcamp-10-gateway:v2
+    environment:
+      - TF_SERVING_HOST=model-server:8500
+    ports:
+      - "9696:9696"
+```
+
+* `version` is required by `docker-compose``
+* The app has 2 components: `model-server` and `gateway`
+* Each component must have a Docker `image`.
+* You may specify environment variables with `environment` and port mappings with `ports`
+    * The dash (`-`) means that the entry is a list. In this example there are 2 lists with a single element each.
+
+Run the app.
+
+```sh
+docker-compose up
+```
+
+Run the app in detached mode.
+
+```sh
+docker-compose up -d
+```
+
+Shut down the app
+
+```sh
+docker-compose down
+```
+
+# Kubernetes
+
+## Kind
+
+Create local cluster
+
+```sh
+kind create cluster
+```
+
+Delete local cluster
+
+```sh
+kind delete cluster
+```
+
+Load an image to the local cluster
+```sh
+kind load docker-image docker-image:tag
+```
+
+## eksctl
+
+Create a default cluster on EKS.
+
+```sh
+eksctl create cluster
+```
+
+Create a cluster with a config YAML file
+
+```sh
+eksctl create cluster -f eks-config.yaml
+```
+
+Example `eks-config.yaml`
+
+```yaml
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: mlzoomcamp-eks
+  region: eu-west-1
+
+nodeGroups:
+  - name: ng-m5-xlarge
+    instanceType: m5.xlarge
+    desiredCapacity: 1
+```
+
+* `metadata` contains both the `name` of the cluster as well as the AWS `region`.
+* `nodeGroups` contains a list of node groups. In this example the list has a single entry.
+    * `desiredCapacity` contains the amount of nodes inside the node group.
+    * `instanceType` is the desired AWS EC2 instance type for the node group. All nodes will be of that instance type.
+
+Delete a cluster
+
+```sh
+eksctl delete cluster -f eks-config.yaml
+```
+
+## kubectl
+
+[kubectl command cheatsheet](https://kubernetes.io/docs/reference/kubectl/cheatsheet/)
+
+Example `deployment.yaml`file
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: <deployment-name>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: <app-name>
+  template:
+    metadata:
+      labels:
+        app: <app-name>
+    spec:
+      containers:
+      - name: <my-container>
+        image: my-component-image:some-tag
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+        ports:
+        - containerPort: 9696
+        env:
+          - name: TF_SERVING_HOST
+            value: <service-name>.<namespace>.svc.cluster.local:8500
+```
+
+* `kind` must be `Deployment`
+* `metadata.name` contains the name of the deployment
+* `spec.replicas` states how many pods should be replicated in the deployment. This example file only states 1 replica.
+* `spec.selector` defines how the deployment finds which pods to manage. `spec.selector.matchLabels` is a rule that will match a label in the pod template (the label in this case is `app:<app-name>`)
+* `spec.template` contains the _blueprint_ for the pods:
+    * `metadata` in this example contains the labels we use for the pods so that the deployment can find and manage them.
+    * `..spec.containers` contains a plethora of info:
+        * `name` is the name of the containers inside the pod.
+        * `image` is the Docker image to be used by the containers.
+        * `resources` states the physical resource limits
+            * For CPU, _`100m`_ means _100 milliCPUs_, or 10% of the available CPU computing time.
+        * `ports` contains the ports to use by the containers.
+        * `env` contains names and values for nvironment variables, useful for apps to be able to find other containers by their internal cluster URL.
+            * When defining a service, Kubernetes publishes a DNS entry inside the Cluster to make it possible for pods to find other pods. These DNS entries follow the `<service-name>.<namespace>.svc.cluster.local:<port>` format.
+            * The default namespace is `default`.
+
+Example `service.yaml` file.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: <service-name>
+spec:
+  type: LoadBalancer
+  selector:
+    app: <app-name>
+  ports:
+  - port: 80
+    targetPort: 9696
+```
+
+* `kind` must be `Service`
+* `metadata.name` contains the name of the service
+* `spec.type` specifies the type of Service.
+    * Internal services are of type `ClusterIP`. This is the default service type if this field is not stated in the file.
+    * External services are of type `LoadBalancer` and are assigned an external IP.
+* `spec.selector` contains the label to find the deployment to which it belongs to.
+* `spec.ports` contains both the port of the service (`port`) as well as the port of the deployment (`targetPort`).
+
+# Basic git
+
+1. Make sure your local copy of the selected branch is updated.
+   - `git pull`
+2. Check your repo branches
+   1. Local branches
+      - `git branch`
+   1. All branches on remote repo
+      - `git branch -r`
+3. Create a branch and access it
+   1. Normal way
+      1. `git branch new_branch`
+      2. (2 ways)
+         -  `git checkout new_branch`
+         -  `git switch new_branch`
+   2. Shortcut (2 ways)
+      - `git checkout -b new_branch`
+      - `git switch -c new_branch`
+4. Get some work done lol
+5. Check the status of your work
+   - `git status`
+6. Add changes to staging in order to prepare your commit
+   1. Add a single file
+      - `git add new_file.txt`
+   2. Add all changed files
+      - `git add . -p`
+7. Did you screw up? Reset the staging
+   - `git reset`
+8. Commit
+   - `git commit -m "This is a commit message"`
+9. Check the commit history of the branch you're in
+   - `git log`
+10. Make sure you upload your commits to the remote repo! If your local branch is brand new, you must add it to the remote repo.
+    1. New branch
+       - `git push -u origin new_branch`
+    2. Previously existing branch
+       - `git push`
+11. Move to another branch
+    - `git checkout another_branch`
+12. Merge some branch into your current branch (assuming default behavior of pull is merge)
+    - `git pull branch_that_will_be_merged_into_current_branch`
+
+For more info check the [GitHub Git Cheat Sheet](https://education.github.com/git-cheat-sheet-education.pdf)
+
+# Advanced git
+
+The following are some best practices that may be useful, taken from [this blog post](https://mislav.net/2013/02/merge-vs-rebase/)
+
+1. While working on a branch, if you need to pull commits from the remote repo to your local repo, use rebase instead of merge to reduce the amount of commits
+   - `git pull --rebase`
+   - If you want to make rebasing the default behavior when doing `git pull`, do so with `git config --global --bool pull.rebase true`
+2. Before pushing your changes to the remote repo, perform basic houseleeping (squash related commits together, rewording messages, etc)
+   - `git rebase -i @{u}`
+3. Merge (do not rebase) changes from master/main into your branch, in order to update the branch with the latest features and solve any compatibility issues and/or conflicts
+   1. `git merge main`
+   2. `git pull --merge main`
+4. Enforce merge commit when merging feature branch into main, even if a merge commit isn't necessary (check next point for exception), in order to make it easier to see the where and when of changes. Assuming you're in main:
+   - `git merge --no-ff branch_that_will_be_merged_into_main`
+5. Exception to point 4: if you only need to merge a single commit (typical for stuff such as bugfixes). Assuming you're in main:
+   - `git cherry-pick branch_that_only_has_a_single_commit`
+6. Delete merged branch:
+   1. Delete locally 
+      - `git branch -d branch_that_has_been_merged`
+   1. Delete on remote repo
+      - `git push origin :branch_that_has_been_merged`
+
+# Create a remote repo (local folder as remote repo)
+
+## Official method
+
+_[Source](https://git-scm.com/book/en/v2/Git-on-the-Server-Getting-Git-on-a-Server)_
+
+1. Make sure you've got a local commit. You may initialize a local repo with `git init` on any project folder and making sure that it has at least one commit, or you may use an already existing local repo.
+2. On a separate folder, run:
+   ```bash
+   git clone --bare path/to/local/project project.git
+   ```
+   * This will create a folder with name `project.git` on the folder you're running the command.
+   * Remote repo folders use the `.git` extension as a standard.
+   * This folder is a ***bare*** repository. It does not contain a working folder, only the git files.
+3. Move the `project.git` folder to the final destination. Ideally, a shared folder such as a networked drive that everyone has access to "locally".
+   * You may combine steps 2 and 3 by creating the bare repo directly on the final folder.
+4. You should now be able to clone the repo:
+   ```bash
+   git clone path/to/remote/repo/project.git
+   ```
+5. The original repo that we bare-cloned does not have an origin repo to push to. If you want to keep using it, set up a remote like this:
+   ```bash
+   git remote add origin path/to/remote/repo/project.git
+   ```
+
+## Alternative method
+
+_[Source](https://stackoverflow.com/questions/14087667/create-a-remote-git-repo-from-local-folder)_
+
+1. On remote folder:
+   ```bash
+   mkdir my_repo
+   cd my_repo
+   git init --bare
+   ```
+2. On local folder:
+   ```bash
+   cd my_repo
+   git init
+   git remote add origin ssh://myserver/my_repo
+   git add .
+   git commit -m "Initial commit"
+   git push -u origin master
+   ```
