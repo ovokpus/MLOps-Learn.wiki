@@ -9,33 +9,55 @@
 
 ## Commands
 
+The commands are organized into common commands and a more exhaustive list grouped around the management of a specific component of Docker. You use each with a different syntax. For a common command and management command respectively, the usage is:
+
+```bash
+* docker command-name [options] 
+
+* docker management-group command-name [options]
+```
+Try running a more complex container with some options specified:
+
+```bash
+docker run --name web-server -d -p 8080:80 nginx:1.12
+```
+This runs the nginx web server in a container using the official nginx image. The meanings of the command options are:
+
+`--name` container_name: Label the container container_name. In the command above, the container is labeled web-server. This is much more manageable than the id, 31f2b6715... in the output above.
+
+`-d`: Detach the container by running it in the background and print its container id. Without this, the shell would be attached to the running container command and you wouldn't have the shell returned to you to enter more commands.
+
+`-p` host_port:container_port: Publish the container's port number container_port to the host's port number host_port. This connects the host's port 8080 to the container port 80 (http) in the nginx command.
+You again used the default command in the image, which runs the web server in this case.
+
+```bash
 List your local images
 
-* `docker images`
+* docker images
 
 Clean up images (many ways)
-* `docker images -q -f dangling=true`
-* `docker image rm`
-* `docker image prune`
+* docker images -q -f dangling=true
+* docker image rm
+* docker image prune
 
 List your running containers
-* `docker ps`
+* docker ps
 
 Run a Docker image inside a container
 
-* `docker run -it --rm image_name:tag`
+* docker run -it --rm image_name:tag
     * `-it` is a combination of `-i` (interactive mode) and `-t` (allocate a terminal).
     * `--rm` means that the container will be removed when exited.
     * You may find Docker images at the [Docker Hub](https://hub.docker.com/).
     * This command will use the entrypoint defined by the image. It won't necesarily open a terminal inside the container.
 
 Run a Docker image inside a container and override the entrypoint
-* `docker run -it --rm --entrypoint=bash image_name:version`
+* docker run -it --rm --entrypoint=bash image_name:version
     * This will override the entrypoint of your image and open a bash terminal inside the container instead.
 
 Run a Docker image inside a container and map a port in the container to a port in the host machine
 * `docker run -it --rm -p 9696:9696 image_name:tag`
-
+```
 Create a `Dockerfile` with instructions to create a basic custom Docker image.
 
 ```Dockerfile
