@@ -167,6 +167,146 @@ Shut down the app
 docker-compose down
 ```
 
+# Docker 2.0 (Advanced, for sample flask application)
+
+### The dockerfile
+```dockerfile
+#CODE1.0:
+#use FROM to configure the base container image to build on
+#see - https://docs.docker.com/engine/reference/builder/#from
+FROM python:3
+
+#CODE1.1:
+#use RUN to install the flask python library using the pip command
+#see - https://docs.docker.com/engine/reference/builder/#run
+RUN pip install flask
+
+#CODE1.2:
+#use RUN to create an empty directory to host the python flask main.py application file
+#see - https://docs.docker.com/engine/reference/builder/#run
+RUN mkdir -p /corp/app
+
+#CODE1.3:
+#use WORKDIR to change the current working directory
+#see - https://docs.docker.com/engine/reference/builder/#workdir
+WORKDIR /corp/app
+
+#CODE1.4:
+#use COPY to copy across the main.py file into the current working directory
+#see - https://docs.docker.com/engine/reference/builder/#copy
+COPY main.py .
+
+#CODE1.5:
+#use ENV to set the FLASK_APP environment variable - tells the flask runtime where to start
+#see - https://docs.docker.com/engine/reference/builder/#env
+ENV FLASK_APP=/corp/app/main.py
+
+#CODE1.6:
+#use ENV to set the APP_NAME environment variable - ref and used in the main.py file 
+#see - https://docs.docker.com/engine/reference/builder/#env
+ENV APP_NAME=CloudAcademy.DevOps.Dockerfile
+
+#CODE1.7:
+#use the CMD to set the default execution for the container when launched
+#see - https://docs.docker.com/engine/reference/builder/#cmd
+CMD ["flask", "run", "--host=0.0.0.0"]
+
+```
+
+Use the docker build command to build and create a new custom docker image. Navigate to the directory containing the updated Dockerfile for the Flask web application. In the terminal enter the following command
+```bash
+cd lab/code/App/lab-code/flaskapp/
+
+# Build a new docker image and tag it. In the terminal enter the following command
+docker build -t cloudacademydevops/flaskapp .
+
+# Query the local docker images to see the newly built image. In the terminal enter the following command: 
+docker images
+
+# Launch a new container instance off the newly built image. In the terminal enter the following command: 
+docker run --name lab1 --rm -d -p 3000:5000 cloudacademydevops/flaskapp:latest
+
+# Run a curl command against the newly launched container instance. In the terminal enter the following command: 
+curl -i http://localhost:3000
+
+# Query, store, and echo out the PUBLIC IP address of the workstation which is hosting the launched container instance. In the terminal enter the following commands: 
+PUBLIC_IP=`curl -s ifconfig.co`
+echo $PUBLIC_IP
+
+# Run another curl command against the launched container instance using the PUBLIC IP address of the workstation. In the terminal enter the following command: 
+curl -i http://$PUBLIC_IP:3000
+
+# Query, store, and echo out the PRIVATE IP address of the launched container instance. In the terminal enter the following commands: 
+PRIVATE_CONTAINER_IP=`docker inspect -f '{{ .NetworkSettings.IPAddress }}' lab1`
+echo $PRIVATE_CONTAINER_IP
+
+# Run another curl command against the launched container instance using the PRIVATE IP assigned to the container. In the terminal enter the following command: 
+curl -i http://$PRIVATE_CONTAINER_IP:5000
+
+# Examine the docker logs collected for the launched container instance. In the terminal enter the following command:
+docker logs lab1
+
+```
+
+### `docker-compose.yaml`
+```yaml
+version: '3.1'
+
+services:
+
+  #CODE2.0:
+  #configure the upstream NGINX reverse proxy container and mount the nginx.conf file
+  #see - https://docs.docker.com/compose/compose-file/
+  nginx:
+  image: nginx:1.13.7
+    container_name: nginx
+    depends_on:
+        - flask
+    volumes:
+        - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+        - cloudacademy
+    ports:
+        - 80:80
+
+  #CODE2.1:
+  #configure the downstream FLASK application container and configure environment vars
+  #see - https://docs.docker.com/compose/compose-file/
+  flask:
+    image: cloudacademydevops/flaskapp:latest
+    container_name: flask
+    environment:
+        - FLASK_APP=/corp/app/main.py
+        - APP_NAME=CloudAcademy.DevOps.DockerCompose
+    command: flask run --host=0.0.0.0
+    networks:
+        cloudacademy:
+        aliases:
+            - flask-app
+    ports:
+        - 5000:5000
+
+networks:
+  cloudacademy:
+    driver: bridge
+```
+You are now ready to use the docker-compose command to validate and build the dual container setup. Navigate to the directory containing the updated docker-compose.yaml file. In the terminal enter the following command:
+```bash
+cd /cloudacademy/lab/code/App/lab-code/dockercompose
+
+# Validate the docker-compose.yaml file. In the terminal enter the following command:
+docker-compose config
+
+# Use the docker-compose up --detach command to launch the dual container setup. In the terminal enter the following command:
+docker-compose up --detach
+
+# Use the curl command to test the dual container setup by sending an HTTP request to the Nginx container port 80 - which will in turn proxy the HTTP request downstream to the Flask container. In the terminal enter the following command 
+curl -i http://localhost
+```
+
+
+
+
 # Kubernetes
 
 ## Kind
