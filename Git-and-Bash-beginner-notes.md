@@ -83,9 +83,13 @@ git commit -m "Add a message to the about file"
 ```
 
 
+View all commits made so far:
 
+```bash
+git log
+```
 
-
+The git log command displays all commits made, with the newest commits on top. As expected, the two commits you made are the first and second commits in the output.
 
 
 
