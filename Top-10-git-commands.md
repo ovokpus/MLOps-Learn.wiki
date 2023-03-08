@@ -37,6 +37,22 @@ git stash pop
 ![image](https://user-images.githubusercontent.com/64817005/223596610-032287b7-5fe5-4997-b7d3-8180e11604e0.png)
 
 
+As you can see, your index.html file has been restored to its modified state. Among other reasons, stash and pop are useful tools if you want the ability to make sweeping changes to a codebase while preserving the state of some of your changes.
+
+Next, you'll work with git blame. Try the git blame command for the README.MD file:
+
+```bash
+git blame README.MD
+```
+
+The output from a git blame command will show each line of a file as a row. From left to right, each row will include:
+
+A commit ID
+The name of the committer
+The timestamp of the change made
+The content of the line
+Developers use this command, among other reasons, if they need to know who made a certain change or how long ago the change was made.
+
 
 
 
