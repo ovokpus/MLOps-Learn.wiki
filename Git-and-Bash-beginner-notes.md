@@ -29,3 +29,78 @@ Run this command:
 ```bash
 touch about.html
 ```
+This will create a file in your repository called `about.html`
+
+Re-run the git status command:
+
+```bash
+git status
+```
+
+Notice the `untracked files` section. The new file, about.html, appears here. This is because the file has been created, but not added to Git. Git won't include this file until it's been added to the staging area and then committed.
+
+Run these commands:
+
+```bash
+git add about.html
+git status
+```
+
+The git add command adds a file to the staging area. To reiterate, any files in the staging area will be included in the next commit made, meaning the next time you make a commit it will include (and therefore start tracking) the about.html file. Before you can make a commit, however, you'll need to tell Git who you are, so it knows to whom the file changes should be attributed.
+
+Run the following commands (Replace the user name and email values with your github user name and email address):
+```bash
+git config user.name "Cloud Academy Student"
+git config user.email "student@cloudacademy.com"
+```
+
+
+Commit your changes with the folliwing commands:
+```bash
+git commit -m "Add an about file"
+```
+
+The -m flag allows to you pass a commit message when making the commit.
+
+Running `git status` once more shows that as expected, there are no longer untracked, modified or staged files:
+
+Also, notice the phrase Your branch is ahead of 'origin/master by 1 commit". This means that the "origin" remote (in this case, the Github repository you cloned this codebase from) doesn't know about this commit yet. You can let the "origin" remote know about this by using a git push command, which is beyond the scope of this Lab but is covered in another Git Lab.
+
+You just created an untracked file and added it to Git. Next, you will work with a tracked file.
+
+Edit and view a tracked file with this command:
+```bash
+echo "This is my about page" > about.html
+git status
+```
+
+Notice that now, instead of an `Untracked files` section, you have a `Changes not staged for commit` section, with one `modified` file in it. Because about.html was present in the last commit, it's a tracked file now. Any changes to the contents of the file will switch the file from unmodified to modified.
+
+Stage the about.html file and make a new commit with the newest changes:
+```bash
+git add about.html
+git commit -m "Add a message to the about file"
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
