@@ -106,6 +106,59 @@ ls
 
 
 
+## Working with git log, show and tag
+
+In past labs, you've used the git log command heavily. it's one of the most invaluable commands in your repertoire. Two more you may not be familiar with are show and tag.
+
+The show command can show various types of objects in Git, the default being the details for the last commit. When you use the show command for a specific commit you can see its commit details similar to the log command in addition to its changed content similar to a diff command, making git show an excellent option for quickly gathering information about a commit.
+
+The tag command allows you to create a tag, which is a Git object that points to a commit. Tags are useful for easy tracking of versions of your codebase and are usually used for marked version releases (like v1.0.0).
+
+In this lab step, you'll work with these three commands.
+
+
+```bash
+git log
+```
+![image](https://user-images.githubusercontent.com/64817005/223597877-16cd310c-7af9-4d91-966b-b593d60b27f6.png)
+
+As you know from previous Labs, the log command outputs a list of commits, including the author and time of the commit plus any branches that are currently pointed at it.
+Execute the show command:
+```bash
+git show
+```
+By default, the show command shows output similar to git log, but with only the most recent commit included. It also shows any content changes included in that commit, similar to the diff function. You can also include a commit ID as part of the command to see details about a specific commit.
+
+For example, the command git show ae05432ea07eaf8e2d5232b6a40345f1bb33c9ac will show commit details and content changes for the commit with the id ae05432ea07eaf8e2d5232b6a40345f1bb33c9ac.
+
+Add a tag to your commit:
+```bash
+git tag 0.1.0
+git log --oneline
+```
+![image](https://user-images.githubusercontent.com/64817005/223598051-df40dc34-9bbd-4751-b50b-c84ccd8bdd3e.png)
+
+As you can see, git tag will apply a tag to your current commit. Similar to how branches are objects that point to specific commits, tags also point to a commit. However, tags can be thought of as branches that never change.
+
+Unlike branches, which will point to a new commit any time a commit is made while checked out to that branch, a tag will always point to the same commit unless intentionally modified, making tags excellent at tracking codebase versions.
+
+To reinforce how tags work, make a new commit:
+```bash
+touch new_file
+git add new_file
+git commit -m "add new file"
+git log --oneline
+```
+![image](https://user-images.githubusercontent.com/64817005/223598135-940503f6-c318-4a01-8034-68d9e9f5e86a.png)
+
+Notice that while new_branch points to the new commit as expected, the tag 0.1.0 still points to the previous commit, meaning version 0.1.0 of your application will always be the same version.
+
+One more note about tags is that similar to branches, you can specify tags when doing things like checking out, pushing and pulling. The benefit to doing so is that you know you're managing a specific version of the codebase.
+
+
+
+
+
 
 
 
