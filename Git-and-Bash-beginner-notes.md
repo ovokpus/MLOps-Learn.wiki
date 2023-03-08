@@ -1,3 +1,17 @@
+Clone this repo:
+
+```bash
+git clone https://github.com/cloudacademy/example-git-repo.git
+```
+
+Confirm the repository cloned by entering the following commands:
+
+```bash
+cd example-git-repo
+ls
+```
+
+
 ```bash
 git status
 ```
@@ -9,3 +23,9 @@ Files in Git can be two types: tracked or untracked. Tracked files are those tha
 Untracked files are all other files in the directory. They're files that weren't present in the last commit or have been designated as ignored files, which you will learn about later in this Lab Step.
 
 From that, you can deduce that all files in your repository are tracked, unmodified files. Since you just cloned the repository and haven't added any new files, there aren't any untracked filed. Similarly, since you haven't edited any filed, no files are modified or staged. Next, you'll take a file through the pipeline from untracked to staged and committed.
+
+Run this command:
+
+```bash
+touch about.html
+```
