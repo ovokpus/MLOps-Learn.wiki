@@ -26,6 +26,7 @@ git status
 
 
 This output confirms that your changes are stashed. A git status command will show that there are currently no modified files:
+
 ![image](https://user-images.githubusercontent.com/64817005/223596480-dd973cc2-fa3b-42a3-b481-8c07d1b10441.png)
 
 Similarly, the git stash list command will show any stashed changes:
